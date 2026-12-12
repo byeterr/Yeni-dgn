@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf9f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bebek Takip">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Yenidoğan Bebek Takip</title>
+<style>
+:root{--bg:#fbf9f5;--card:#fff;--ink:#1e293b;--muted:#64748b;--line:#e6e2d8;--blue:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;background:#fbf9f5ee;backdrop-filter:blur(12px);padding:14px 16px;border-bottom:1px solid var(--line);z-index:2}
+header strong{font-size:17px}header small{display:block;color:var(--muted)}
+main{max-width:560px;margin:auto;padding:16px 14px 100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #1e293b08}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
+button,input{font:inherit}button{border:0;border-radius:13px;padding:13px 14px;font-weight:750;cursor:pointer}
+.primary{background:var(--blue);color:white}.green{background:#16a34a;color:white}.dark{background:#1e293b;color:white}.soft{background:#f3f0e8;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px}.row>*{flex:1}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#faf9f6;color:var(--ink)}
+.track{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;margin:8px 0;border:1px solid var(--line);background:white}
+.track span:last-child{background:#fff;border-radius:9px;padding:6px 12px}
+.feed{background:#fff7ed}.pee{background:#fefce8}.poop{background:#f5f3ff}.both{background:#ecfdf5}.vomit{background:#fff1f2}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f8f6f1;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:20px}.stat small{font-size:11px;color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);z-index:3}
+nav button{background:transparent;color:var(--muted);padding:8px 2px;font-size:12px}nav button.active{background:#eff6ff;color:var(--blue)}
+.page{display:none}.page.active{display:block}.entry{padding:10px;border:1px solid var(--line);border-radius:12px;margin:7px 0;display:flex;justify-content:space-between;gap:8px}
+.badge{font-size:11px;color:#166534;background:#dcfce7;padding:4px 8px;border-radius:99px}
+#setup{position:fixed;inset:0;background:var(--bg);z-index:5;display:none;align-items:center;justify-content:center;padding:20px}#setup .card{width:min(440px,100%)}
+.notice{font-size:12px;line-height:1.5;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><strong id="babyName">👶 Yenidoğan Bebek Takip</strong><small id="babyAge">Günlük kayıt ve takip</small></header>
+<main>
+<section id="home" class="page active">
+ <div class="card">
+  <h2 id="sessionDate">Günlük takip</h2><div class="row">
+   <button id="start" class="green">▶ Takibi Başlat</button><button id="finish" class="dark" disabled>✓ Günü Bitir</button>
+  </div><p id="online" class="muted"></p>
+ </div>
+ <div class="card"><h2>Günlük kayıt ekle</h2>
+  <button class="track feed" data-type="feed" disabled>🍼 Beslendi <span id="n-feed">0</span></button>
+  <button class="track pee" data-type="pee" disabled>💧 Çiş <span id="n-pee">0</span></button>
+  <button class="track poop" data-type="poop" disabled>💩 Kaka <span id="n-poop">0</span></button>
+  <button class="track both" data-type="both" disabled>✨ Hem çiş hem kaka <span id="n-both">0</span></button>
+  <button class="track vomit" data-type="vomit" disabled>🫧 Kustu <span id="n-vomit">0</span></button>
+  <div class="row"><button id="undo" class="soft" disabled>↩ Son kaydı geri al</button><button id="editEvents" class="soft" disabled>Kayıtları gör</button></div>
+ </div>
+ <div class="card"><h2>Canlı istatistikler</h2><div class="stats" id="stats"></div><p id="totals" class="muted"></p></div>
+</section>
+<section id="history" class="page"><div class="card"><h2>Geçmiş günler</h2><div id="reports"></div></div></section>
+<section id="charts" class="page"><div class="card"><h2>Günlük grafikler</h2><div id="chartArea" class="muted">Raporlar tamamlandıkça burada gösterilir.</div></div></section>
+<section id="profile" class="page">
+ <div class="card"><h2>Bebek profili</h2><form id="profileForm">
+  <label>Adı</label><input id="name" required>
+  <label>Doğum tarihi</label><input id="dob" type="date" required>
+  <label>Doğum kilosu (gram)</label><input id="weight" type="number" min="500" max="7000" required>
+  <button class="primary" style="width:100%;margin-top:14px">Profili kaydet</button>
+ </form></div>
+ <div class="card"><h2>Yedekleme</h2><div class="row"><button id="export" class="soft">Yedeği indir</button><label class="soft" style="text-align:center;padding:12px;border-radius:13px">Yedek yükle<input id="import" type="file" accept=".json" hidden></label></div></div>
+</section>
+<p class="notice">Bu uygulama kayıt tutma ve genel bilgilendirme içindir; tanı veya tedavi yerine geçmez. Yenidoğanda ateş (38°C ve üzeri), emmeme, belirgin halsizlik, solunum güçlüğü, yeşil/kanlı kusma veya belirgin idrar azalmasında acil tıbbi değerlendirme alın.</p>
+</main>
+<nav><button class="active" data-page="home">🏠<br>Ana Sayfa</button><button data-page="history">📋<br>Geçmiş</button><button data-page="charts">📈<br>Grafikler</button><button data-page="profile">👶<br>Profil</button></nav>
+<div id="setup"><div class="card"><h2>Bebek bilgilerini girin</h2><form id="setupForm"><label>Bebeğin adı</label><input id="sName" required><label>Doğum tarihi</label><input id="sDob" type="date" required><label>Doğum kilosu (gram)</label><input id="sWeight" type="number" min="500" max="7000" required><button class="primary" style="width:100%;margin-top:14px">Kaydet ve başla</button></form></div></div>
+<script>
+'use strict';
+const DB='BabyTrackDB', STORE='state';
+let db, profile=null, session=null, reports=[];
+const labels={feed:'Beslenme',pee:'Çiş',poop:'Kaka',both:'Hem çiş hem kaka',vomit:'Kusma'};
+const $=id=>document.getElementById(id);
+const dateKey=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+const time=iso=>new Date(iso).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function get(k){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(k);r.onsuccess=()=>res(r.result??null);r.onerror=()=>rej(r.error)})}
+function put(k,v){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+function counts(events){const c={feed:0,pee:0,poop:0,both:0,vomit:0};events.forEach(e=>c[e.type]++);c.urine=c.pee+c.both;c.stool=c.poop+c.both;c.diapers=c.pee+c.poop+c.both;return c}
+function ageDays(dob){return Math.max(0,Math.floor((new Date(dateKey(new Date()))-new Date(dob+'T00:00:00'))/86400000))}
+function render(){
+ $('babyName').textContent=profile?'👶 '+profile.name:'👶 Yenidoğan Bebek Takip';
+ $('babyAge').textContent=profile?`${ageDays(profile.dob)} günlük • Doğum kilosu ${profile.weight} g`:'Günlük kayıt ve takip';
+ $('sessionDate').textContent=session?`Takip başladı: ${fmt(session.date)}`:'Günlük takip henüz başlamadı';
+ $('start').disabled=!!session;$('finish').disabled=!session;
+ document.querySelectorAll('.track').forEach(b=>b.disabled=!session);
+ const c=counts(session?.events||[]);
+ Object.keys(labels).forEach(k=>$('n-'+k).textContent=c[k]);
+ $('stats').innerHTML=Object.keys(labels).map(k=>`<div class="stat"><b>${c[k]}</b><small>${labels[k]}</small></div>`).join('');
+ $('totals').textContent=`İdrarlı bez: ${c.urine} • Dışkılı bez: ${c.stool} • Toplam bez: ${c.diapers} • Toplam kayıt: ${(session?.events||[]).length}`;
+ $('undo').disabled=!session||!session.events.length;$('editEvents').disabled=!session||!session.events.length;
+ $('reports').innerHTML=reports.length?reports.slice().reverse().map(r=>`<div class="entry"><div><b>${fmt(r.date)}</b><div class="muted">${r.age} günlük • Beslenme ${r.counts.feed}, idrar ${r.counts.urine}, dışkı ${r.counts.stool}, kusma ${r.counts.vomit}</div></div><span class="badge">Kaydedildi</span></div>`).join(''):'<p class="muted">Henüz tamamlanmış rapor yok.</p>';
+ const vals=reports.slice().reverse();
+ $('chartArea').innerHTML=vals.length?vals.map(r=>`<div class="entry"><b>${fmt(r.date)}</b><span>🍼 ${r.counts.feed} &nbsp; 💧 ${r.counts.urine} &nbsp; 💩 ${r.counts.stool} &nbsp; 🫧 ${r.counts.vomit}</span></div>`).join(''):'Raporlar tamamlandıkça burada gösterilir.';
+ $('online').textContent=navigator.onLine?'● Çevrimiçi':'● Çevrimdışı — kayıtlar bu cihazda saklanır';
+ if(profile){$('name').value=profile.name;$('dob').value=profile.dob;$('weight').value=profile.weight}
+}
+$('start').onclick=async()=>{session={date:dateKey(new Date()),started:new Date().toISOString(),events:[]};await put('session',session);render()};
+document.querySelectorAll('.track').forEach(b=>b.onclick=async()=>{if(!session)return;session.events.push({type:b.dataset.type,at:new Date().toISOString()});await put('session',session);render()});
+$('undo').onclick=async()=>{if(session?.events.length){session.events.pop();await put('session',session);render()}};
+$('editEvents').onclick=()=>{if(!session)return;alert(session.events.slice().reverse().map(e=>`${time(e.at)} — ${labels[e.type]}`).join('\n')||'Kayıt yok')};
+$('finish').onclick=async()=>{if(!session)return;if(!confirm('Bugünkü takibi bitirip raporu kaydetmek istiyor musunuz?'))return;const c=counts(session.events);reports.push({id:Date.now(),date:session.date,started:session.started,ended:new Date().toISOString(),age:ageDays(profile.dob),counts:c,events:session.events});await put('reports',reports);session=null;await put('session',null);render()};
+$('profileForm').onsubmit=async e=>{e.preventDefault();profile={name:$('name').value.trim(),dob:$('dob').value,weight:Number($('weight').value)};await put('profile',profile);render();alert('Profil kaydedildi')};
+$('setupForm').onsubmit=async e=>{e.preventDefault();profile={name:$('sName').value.trim(),dob:$('sDob').value,weight:Number($('sWeight').value)};await put('profile',profile);$('setup').style.display='none';render()};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({profile,session,reports},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bebek-takip-yedek.json';a.click();URL.revokeObjectURL(a.href)};
+$('import').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());profile=data.profile||null;session=data.session||null;reports=Array.isArray(data.reports)?data.reports:[];await put('profile',profile);await put('session',session);await put('reports',reports);render();alert('Yedek yüklendi')}catch{alert('Yedek dosyası okunamadı')}e.target.value=''};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page))});
+addEventListener('online',render);addEventListener('offline',render);
+(async()=>{try{await openDB();profile=await get('profile');session=await get('session');reports=await get('reports')||[];if(!profile){$('setup').style.display='flex';$('sDob').value=dateKey(new Date());$('sDob').max=dateKey(new Date())}render()}catch(err){document.body.innerHTML='<main><h2>Tarayıcı depolaması başlatılamadı</h2><p>Gizli sekme yerine normal Safari veya Chrome sekmesi kullanın.</p></main>';console.error(err)}})();
+if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error))}
+</script>
+</body></html>
